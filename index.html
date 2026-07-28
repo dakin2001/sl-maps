@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Soul Land: Awakening World — Cartes Interactives</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#050d10;
+    --panel:#0d1f22;
+    --panel-2:#123033;
+    --line: rgba(120,214,206,0.20);
+    --gold:#c9a25a;
+    --gold-bright:#e8c785;
+    --jade:#5fd6c4;
+    --jade-dim:#3a8a80;
+    --text:#dce8e6;
+    --text-dim:#8fa8a5;
+    --font-display: 'Cinzel Decorative', 'Cinzel', 'Georgia', serif;
+    --font-heading: 'Cinzel', 'Georgia', serif;
+    --font-body: 'EB Garamond', 'Georgia', serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--font-body);
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+  }
+
+  /* Header */
+  header{
+    position:relative;
+    padding:14px 20px 12px;
+    background: linear-gradient(180deg, var(--panel) 0%, var(--ink) 100%);
+    border-bottom:1px solid var(--line);
+    z-index:1000;
+    flex-shrink:0;
+  }
+  header::before{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-1px; height:1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity:.6;
+  }
+  .header-row{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  .title-block{ display:flex; flex-direction:column; gap:2px; }
+  .eyebrow{
+    font-family:var(--font-heading);
+    font-size:10.5px; letter-spacing:.28em; text-transform:uppercase;
+    color:var(--jade); font-weight:600;
+  }
+  h1{
+    margin:0; font-family:var(--font-display), serif; font-weight:700;
+    font-size:22px; letter-spacing:.03em; color:var(--gold-bright);
+    text-shadow:0 0 18px rgba(212,175,110,0.25);
+  }
+  h1 span{ color:var(--text); font-weight:400; font-size:0.7em; opacity:.75; }
+
+  .map-menu-wrap{ position:relative; }
+  .map-menu-btn{
+    display:flex; align-items:center; gap:9px;
+    padding:9px 14px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    cursor:pointer;
+    transition:.18s ease;
+    font-size:13.5px;
+    color:var(--gold-bright);
+    font-family:var(--font-body);
+    user-select:none;
+  }
+  .map-menu-btn:hover{ border-color:var(--gold); background:var(--panel); }
+  .map-menu-btn svg{ width:18px; height:18px; flex-shrink:0; }
+  .map-menu-btn svg.chev{ width:14px; height:14px; opacity:.6; transition: transform .18s ease; }
+  .map-menu-btn.open svg.chev{ transform: rotate(180deg); }
+
+  .map-menu-panel{
+    position:absolute; top:calc(100% + 8px); right:0;
+    min-width:230px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:6px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.5);
+    display:none;
+    flex-direction:column;
+    gap:3px;
+    z-index:1100;
+  }
+  .map-menu-panel.open{ display:flex; }
+  .map-item{
+    display:flex; align-items:center; gap:10px;
+    padding:7px 8px;
+    border-radius:7px;
+    cursor:pointer;
+    color:var(--text-dim);
+    transition:.15s ease;
+  }
+  .map-item:hover{ background:var(--panel-2); color:var(--text); }
+  .map-item.active{
+    background: linear-gradient(135deg, rgba(212,175,110,0.16), rgba(79,179,163,0.10));
+    color: var(--gold-bright);
+  }
+  .map-item .thumb{
+    width:32px; height:32px; border-radius:6px; overflow:hidden; flex-shrink:0;
+    background-size:cover; background-position:center;
+    border:1px solid rgba(212,175,110,0.25);
+  }
+  .map-item .name{ font-size:13.5px; }
+
+  /* Language switcher */
+  .lang-menu-wrap{ position:relative; }
+  .lang-menu-btn{
+    display:flex; align-items:center; gap:7px;
+    padding:9px 12px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    cursor:pointer;
+    transition:.18s ease;
+    font-size:17px;
+    line-height:1;
+    user-select:none;
+  }
+  .lang-menu-btn:hover{ border-color:var(--gold); background:var(--panel); }
+  .lang-menu-btn svg.chev{ width:12px; height:12px; opacity:.6; color:var(--gold-bright); transition: transform .18s ease; }
+  .lang-menu-btn.open svg.chev{ transform: rotate(180deg); }
+  .lang-menu-panel{
+    position:absolute; top:calc(100% + 8px); right:0;
+    min-width:170px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:6px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.5);
+    display:none;
+    flex-direction:column;
+    gap:2px;
+    z-index:1100;
+  }
+  .lang-menu-panel.open{ display:flex; }
+  .lang-item{
+    display:flex; align-items:center; gap:10px;
+    padding:7px 9px;
+    border-radius:7px;
+    cursor:pointer;
+    color:var(--text-dim);
+    font-size:13.5px;
+    transition:.15s ease;
+  }
+  .lang-item .flag{ font-size:17px; }
+  .lang-item:hover{ background:var(--panel-2); color:var(--text); }
+  .lang-item.active{
+    background: linear-gradient(135deg, rgba(212,175,110,0.16), rgba(79,179,163,0.10));
+    color: var(--gold-bright);
+  }
+
+  /* Map area */
+  #map-wrap{
+    position:relative;
+    flex:1;
+    min-height:0;
+    background:var(--ink);
+  }
+  #backdrop{
+    position:absolute; inset:0;
+    background-size:cover;
+    background-position:center;
+    filter: blur(38px) saturate(1.15) brightness(0.4);
+    transform: scale(1.15);
+    transition: background-image .5s ease;
+    z-index:0;
+  }
+  #backdrop::after{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(circle at 50% 45%, rgba(5,13,16,0.15) 0%, rgba(5,13,16,0.75) 78%, rgba(5,13,16,0.95) 100%);
+  }
+  #map{
+    position:relative;
+    width:100%; height:100%;
+    background: transparent;
+    z-index:1;
+  }
+  .leaflet-container{ background:transparent !important; }
+
+  /* Loading overlay */
+  #loading{
+    position:absolute; inset:0; z-index:900;
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:14px;
+    background: rgba(5,13,16,0.94);
+    transition:opacity .3s ease;
+  }
+  #loading.hidden{ opacity:0; pointer-events:none; }
+  .spinner{
+    width:42px; height:42px; border-radius:50%;
+    border:2px solid rgba(212,175,110,0.2);
+    border-top-color: var(--gold);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  #loading .label{ font-size:12.5px; letter-spacing:.08em; color:var(--text-dim); text-transform:uppercase; }
+
+  /* Custom control panel (bottom-right) */
+  .toolbar{
+    position:absolute; right:14px; bottom:14px; z-index:800;
+    display:flex; flex-direction:column; gap:8px;
+    align-items:flex-end;
+  }
+  .tool-btn{
+    width:42px; height:42px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--gold-bright);
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,0.35);
+    transition:.15s ease;
+  }
+  .tool-btn:hover{ border-color:var(--gold); background:var(--panel-2); transform:translateY(-1px); }
+  .tool-btn svg{ width:19px; height:19px; }
+
+  /* Coordinates readout */
+  .coords{
+    position:absolute; left:14px; bottom:14px; z-index:800;
+    background:rgba(20,27,46,0.85);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:6px 12px;
+    font-size:11.5px;
+    letter-spacing:.04em;
+    color:var(--text-dim);
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(4px);
+  }
+  .coords b{ color:var(--jade); font-weight:600; }
+
+  /* Map title watermark */
+  .map-label{
+    position:absolute; left:14px; top:14px; z-index:800;
+    background:rgba(20,27,46,0.85);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .map-label .name{
+    font-family:var(--font-heading), serif;
+    font-size:16px; color:var(--gold-bright); letter-spacing:.03em;
+  }
+  .map-label .sub{ font-size:10.5px; color:var(--text-dim); letter-spacing:.06em; text-transform:uppercase; margin-top:2px;}
+
+  /* Leaflet overrides */
+  .leaflet-control-attribution{
+    background:rgba(20,27,46,0.7) !important;
+    color:var(--text-dim) !important;
+    font-size:10px !important;
+  }
+  .leaflet-control-attribution a{ color:var(--jade) !important; }
+
+  /* Mobile */
+  @media (max-width: 720px){
+    header{ padding:10px 12px; }
+    h1{ font-size:17px; }
+    .map-menu-btn{ padding:8px 10px; font-size:0; }
+    .map-menu-btn svg{ width:19px; height:19px; }
+    .map-menu-btn svg.chev{ width:14px; height:14px; }
+    .map-menu-panel{ min-width:200px; }
+    .map-label{ padding:6px 10px; }
+    .map-label .name{ font-size:12.5px; }
+    .toolbar{ right:10px; bottom:10px; }
+    .tool-btn{ width:38px; height:38px; }
+    .coords{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="header-row">
+      <div class="title-block">
+        <div class="eyebrow">Soul Land · Awakening World</div>
+        <h1><span data-i18n="title">Cartes du Monde</span> <span data-i18n="subtitle">— visite interactive</span></h1>
+      </div>
+      <div class="map-menu-wrap">
+        <button class="map-menu-btn" id="mapMenuBtn" title="Choisir une carte" data-i18n-title="mapMenuTooltip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span id="mapMenuLabel">Cartes</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="map-menu-panel" id="mapMenuPanel"></div>
+      </div>
+
+      <div class="lang-menu-wrap">
+        <button class="lang-menu-btn" id="langMenuBtn" title="Change language" data-i18n-title="langMenuTooltip">
+          <span class="flag" id="langMenuFlag">🇫🇷</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="lang-menu-panel" id="langMenuPanel"></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="map-wrap">
+    <div id="backdrop"></div>
+    <div id="map"></div>
+
+    <div id="loading">
+      <div class="spinner"></div>
+      <div class="label" data-i18n="loadingMap">Chargement de la carte…</div>
+    </div>
+
+    <div class="map-label">
+      <div class="name" id="currentMapName">—</div>
+      <div class="sub" data-i18n="mapSub">Zone du Continent</div>
+    </div>
+
+    <div class="coords" id="coordsBox">x: 0 · y: 0</div>
+
+    <div class="toolbar">
+      <div class="tool-btn" id="btnZoomIn" title="Zoomer" data-i18n-title="zoomIn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </div>
+      <div class="tool-btn" id="btnZoomOut" title="Dézoomer" data-i18n-title="zoomOut">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      </div>
+      <div class="tool-btn" id="btnReset" title="Réinitialiser la vue" data-i18n-title="resetView">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </div>
+      <div class="tool-btn" id="btnFullscreen" title="Plein écran" data-i18n-title="fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>window.I18N = window.I18N || {};</script>
+<script src="lang/fr.js"></script>
+<script src="lang/en.js"></script>
+<script src="lang/zh.js"></script>
+<script src="lang/ru.js"></script>
+<script src="lang/vi.js"></script>
+<script src="lang/th.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ------------------------------------------------------------------
+   LANGUES — pour ajouter une langue plus tard :
+   1. Copie un fichier dans /lang (ex: lang/es.js), traduis les valeurs
+   2. Ajoute une ligne <script src="lang/es.js"> ci-dessus
+   3. Ajoute une entrée dans SUPPORTED_LANGS ci-dessous
+------------------------------------------------------------------- */
+const SUPPORTED_LANGS = [
+  { code:'fr', flag:'🇫🇷', label:'Français' },
+  { code:'en', flag:'🇬🇧', label:'English' },
+  { code:'zh', flag:'🇨🇳', label:'中文' },
+  { code:'ru', flag:'🇷🇺', label:'Русский' },
+  { code:'vi', flag:'🇻🇳', label:'Tiếng Việt' },
+  { code:'th', flag:'🇹🇭', label:'ไทย' },
+];
+const DEFAULT_LANG = 'fr';
+
+function detectLang(){
+  const nav = (navigator.language || navigator.userLanguage || '').slice(0,2).toLowerCase();
+  return SUPPORTED_LANGS.some(l => l.code === nav) ? nav : DEFAULT_LANG;
+}
+
+let currentLang = detectLang();
+
+function t(key){
+  return (window.I18N[currentLang] && window.I18N[currentLang][key])
+      || (window.I18N[DEFAULT_LANG] && window.I18N[DEFAULT_LANG][key])
+      || key;
+}
+
+function applyTranslations(){
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  const flagInfo = SUPPORTED_LANGS.find(l => l.code === currentLang);
+  document.getElementById('langMenuFlag').textContent = flagInfo ? flagInfo.flag : '🏳️';
+}
+
+function buildLangMenu(){
+  const panel = document.getElementById('langMenuPanel');
+  panel.innerHTML = '';
+  SUPPORTED_LANGS.forEach(l => {
+    const el = document.createElement('div');
+    el.className = 'lang-item' + (l.code === currentLang ? ' active' : '');
+    el.innerHTML = `<span class="flag">${l.flag}</span><span>${l.label}</span>`;
+    el.addEventListener('click', () => {
+      currentLang = l.code;
+      applyTranslations();
+      document.querySelectorAll('.lang-item').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      closeLangMenu();
+    });
+    panel.appendChild(el);
+  });
+}
+</script>
+<script>
+/* ------------------------------------------------------------------
+   CONFIG — Ajouter une nouvelle carte plus tard = ajouter une ligne ici
+   Place l'image dans le dossier /maps puis ajoute une entrée :
+   { id, name, sub, file, width, height }
+   width/height = dimensions réelles en pixels de l'image
+------------------------------------------------------------------- */
+const MAPS = [
+  { id:'heavenia',        name:'Heavenia',        file:'maps/heavenia.jpg',        width:3056, height:3156 },
+  { id:'aster-forest',    name:'Forêt d\u2019Aster',  file:'maps/aster-forest.jpg',    width:3058, height:3156 },
+  { id:'nuoding-city',    name:'Cité de Nuoding',  file:'maps/nuoding-city.jpg',     width:3058, height:3156 },
+  { id:'heptagem-range',  name:'Chaîne d\u2019Heptagem', file:'maps/heptagem-range.jpg', width:3056, height:2822 },
+];
+
+let currentLayer = null;
+let currentMap = null;
+
+const map = L.map('map', {
+  crs: L.CRS.Simple,
+  minZoom: -5,
+  maxZoom: 4,
+  zoomSnap: 0,
+  zoomDelta: 0.5,
+  zoomControl: false,
+  attributionControl: true,
+  wheelPxPerZoomLevel: 90,
+});
+map.attributionControl.setPrefix('Fan-made · Soul Land: Awakening World');
+
+function boundsFor(w, h){
+  // CRS.Simple: y grows upward, x grows rightward. [0,0] to [h,w]
+  return [[0,0],[h,w]];
+}
+
+// Opens the map zoomed in enough to fill the whole viewport (cropping
+// the edges rather than letterboxing) — the user can zoom back out
+// with the toolbar, scroll wheel, or a pinch gesture whenever they like.
+function setCoverView(bounds, animate){
+  const b = L.latLngBounds(bounds);
+  const coverZoom = map.getBoundsZoom(b, false);
+  map.setView(b.getCenter(), coverZoom, { animate: !!animate });
+}
+
+function loadMap(cfg, animate){
+  const loadingEl = document.getElementById('loading');
+  const labelEl = loadingEl.querySelector('.label');
+  loadingEl.classList.remove('hidden');
+  labelEl.textContent = t('loadingMap');
+
+  const url = encodeURI(cfg.file);
+  const img = new Image();
+  img.onload = () => {
+    if (currentLayer){ map.removeLayer(currentLayer); }
+    const bounds = boundsFor(cfg.width, cfg.height);
+    currentLayer = L.imageOverlay(url, bounds).addTo(map);
+    map.setMaxBounds(null);
+    const paddedBounds = L.latLngBounds(bounds).pad(0.15);
+    map.setMaxBounds(paddedBounds);
+    setCoverView(bounds, !!animate);
+    document.getElementById('backdrop').style.backgroundImage = `url('${url}')`;
+    currentMap = cfg;
+    document.getElementById('currentMapName').textContent = cfg.name;
+    document.getElementById('mapMenuLabel').textContent = cfg.name;
+    document.title = `${cfg.name} — Soul Land: Awakening World`;
+    loadingEl.classList.add('hidden');
+  };
+  img.onerror = () => {
+    // Diagnostic detail so it's easy to tell what went wrong: wrong path,
+    // file moved without its folder, or opened straight from inside a zip.
+    labelEl.innerHTML = `${t('loadError')}<br><span style="opacity:.7;font-size:10.5px;">${t('loadErrorPath')} ${url}</span><br><span style="opacity:.6;font-size:10.5px;">${t('loadErrorHint')}</span>`;
+  };
+  img.src = url;
+}
+
+function buildMenu(){
+  const panel = document.getElementById('mapMenuPanel');
+  panel.innerHTML = '';
+  MAPS.forEach((cfg, i) => {
+    const el = document.createElement('div');
+    el.className = 'map-item' + (i===0 ? ' active' : '');
+    el.dataset.id = cfg.id;
+    el.innerHTML = `<span class="thumb" style="background-image:url('${encodeURI(cfg.file)}')"></span><span class="name">${cfg.name}</span>`;
+    el.addEventListener('click', () => {
+      closeMenu();
+      if (currentMap && currentMap.id === cfg.id) return;
+      document.querySelectorAll('.map-item').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      loadMap(cfg, true);
+    });
+    panel.appendChild(el);
+  });
+}
+
+const menuBtn = document.getElementById('mapMenuBtn');
+const menuPanel = document.getElementById('mapMenuPanel');
+function closeMenu(){
+  menuBtn.classList.remove('open');
+  menuPanel.classList.remove('open');
+}
+function toggleMenu(){
+  menuBtn.classList.toggle('open');
+  menuPanel.classList.toggle('open');
+}
+menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+
+const langMenuBtn = document.getElementById('langMenuBtn');
+const langMenuPanel = document.getElementById('langMenuPanel');
+function closeLangMenu(){
+  langMenuBtn.classList.remove('open');
+  langMenuPanel.classList.remove('open');
+}
+function toggleLangMenu(){
+  langMenuBtn.classList.toggle('open');
+  langMenuPanel.classList.toggle('open');
+}
+langMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); closeMenu(); toggleLangMenu(); });
+
+document.addEventListener('click', (e) => {
+  if (!menuPanel.contains(e.target) && e.target !== menuBtn) closeMenu();
+  if (!langMenuPanel.contains(e.target) && e.target !== langMenuBtn) closeLangMenu();
+});
+
+/* Toolbar actions */
+document.getElementById('btnZoomIn').addEventListener('click', () => map.zoomIn());
+document.getElementById('btnZoomOut').addEventListener('click', () => map.zoomOut());
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (currentMap) setCoverView(boundsFor(currentMap.width, currentMap.height), true);
+});
+document.getElementById('btnFullscreen').addEventListener('click', () => {
+  const wrap = document.getElementById('app');
+  if (!document.fullscreenElement){
+    wrap.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+
+/* Coordinates readout */
+map.on('mousemove', (e) => {
+  const box = document.getElementById('coordsBox');
+  box.innerHTML = `x: <b>${Math.round(e.latlng.lng)}</b> · y: <b>${Math.round(e.latlng.lat)}</b>`;
+});
+
+/* Init */
+applyTranslations();
+buildLangMenu();
+buildMenu();
+document.getElementById('mapMenuLabel').textContent = MAPS[0].name;
+loadMap(MAPS[0], false);
+</script>
+</body>
+</html>
